@@ -7,9 +7,21 @@
 -->
 <config>
     <custom_fields>
+        <custom_field name="additional_image_urls">
+            <label>Additional Image Urls</label>
+            <model>Infrangible\CatalogProductFeed\Model\Attribute\Custom\AdditionalImageUrls</model>
+        </custom_field>
+        <custom_field name="availability">
+            <label>Availability</label>
+            <model>Infrangible\CatalogProductFeed\Model\Attribute\Custom\Availability</model>
+        </custom_field>
         <custom_field name="category_names">
             <label>Category Names</label>
             <model>Infrangible\CatalogProductFeed\Model\Attribute\Custom\CategoryNames</model>
+        </custom_field>
+        <custom_field name="category_path">
+            <label>Category Path</label>
+            <model>Infrangible\CatalogProductFeed\Model\Attribute\Custom\CategoryPath</model>
         </custom_field>
         <custom_field name="category_urls">
             <label>Category Paths</label>

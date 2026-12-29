@@ -17,6 +17,10 @@ exports nothing.
 - With the admin store (the default of the commands and the cron jobs), the tasks export the products of all stores.
 - The change log collects saved products whose price, stock status or an attribute of a delta export changed, with
   their parents. The delta export removes the exported entries afterwards; in test mode (`-t`) it keeps them.
+- Before it exports, the delta export compares the stock and price index with the last known state and adds the
+  products that changed without being saved: by orders, imports, stock updates, catalog price rules, the start and end
+  of special prices, and deleted products. Its first run only remembers the state. Changes of the stock quantity alone
+  do not count.
 - The full export stores the start of its last successful run in `var/task/catalog_product_feed_full.run`. With
   `--force`, it ignores the schedules of the integrations.
 - The flat product index is disabled while a store is exported, since it holds only some attributes.
@@ -46,6 +50,14 @@ methods of the products and their variants, `finishBlock()`, `finishStore()`, an
 `Infrangible\CatalogProductFeed\Model\Integration\Simple` collects the feed attributes and calculates their values; its
 subclasses write the values in `exportProduct()`, `exportChild()`, `exportBundled()` and `exportGrouped()`.
 
+`Infrangible\CatalogProductFeed\Model\Integration\Rows` is the base of integrations that write a feed file. Every
+product that can be bought is a row; the variants of configurable products are rows with the values of their parent
+where they have none, and the link of a variant selects its options on the product page. The file is a subclass of
+`Infrangible\CatalogProductFeed\Model\FeedFile`, which turns a row into a line of the file and back. A full export
+replaces the file when it is complete, the delta export replaces the rows of the changed products.
+
+Data patches add the feed attributes of an integration with `Infrangible\CatalogProductFeed\Setup\FeedAttributes`.
+
 The admin screens of the feed attributes are abstract classes that integrations extend with their ACL resource and menu:
 the controllers in `Controller\Backend\ProductFeed\Attribute`, the form and the grid in `Block\Adminhtml\Attribute`.
 
@@ -63,6 +75,9 @@ Custom fields of this module:
 
 | Custom field                                  | Value                                                                    |
 |-----------------------------------------------|--------------------------------------------------------------------------|
+| `additional_image_urls`                       | URLs of up to 10 other images of the gallery, without the base image and hidden images |
+| `availability`                                | `in_stock` or `out_of_stock`                                             |
+| `category_path`                               | names of the deepest category and those above it, for example `Gear > Bags` |
 | `category_names`, `category_urls`             | names and URLs of the categories by category ID                          |
 | `final_price`, `final_price_currency`         | final price of the price index; for configurable, bundle and grouped products the minimal price |
 | `price`, `price_currency`                     | price; with currency for configurable, bundle and grouped products the minimal price |

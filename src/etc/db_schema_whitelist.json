@@ -37,5 +37,18 @@
             "PRIMARY": true,
             "CATALOG_PRODUCT_FEED_INDEXER_CHANGE_LOG_ENTITY_TYPE_ID_ENTITY_ID": true
         }
+    },
+    "catalog_product_feed_state": {
+        "column": {
+            "product_id": true,
+            "website_id": true,
+            "stock_status": true,
+            "price": true,
+            "final_price": true,
+            "min_price": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
     }
 }

@@ -14,6 +14,7 @@ use Exception;
 use FeWeDev\Base\Arrays;
 use FeWeDev\Base\Variables;
 use Infrangible\CatalogProductFeed\Model\ResourceModel\Indexer\Changelog\CollectionFactory;
+use Infrangible\CatalogProductFeed\Model\ResourceModel\ProductState;
 use Infrangible\Core\Helper\Database;
 use Infrangible\Core\Helper\EntityType;
 use Infrangible\Core\Helper\Models;
@@ -53,6 +54,7 @@ class ChangeLog
      * @param Variables $variables
      * @param Models $modelHelper
      * @param Arrays $arrays
+     * @param ProductState $productState
      */
     public function __construct(
         protected Stores $storeHelper,
@@ -65,8 +67,40 @@ class ChangeLog
         protected CollectionFactory $changeLogCollectionFactory,
         protected Variables $variables,
         protected Models $modelHelper,
-        protected Arrays $arrays
+        protected Arrays $arrays,
+        protected ProductState $productState
     ) {
+    }
+
+    /**
+     * Adds the products whose stock status or prices changed in the index, and their parents, to the change log.
+     *
+     * @return int number of changed products
+     * @throws Exception
+     */
+    public function addIndexChanges(): int
+    {
+        $productIds = $this->productState->fetchChangedProductIds();
+
+        // the delta export only takes entries from before its start
+        $date = gmdate('Y-m-d H:i:s', time() - 1);
+
+        foreach (array_chunk($productIds, 1000) as $chunkProductIds) {
+            $parentIds = $this->productHelper->getParentIds(
+                $this->databaseHelper->getDefaultConnection(),
+                $chunkProductIds,
+                false,
+                false
+            );
+
+            $this->insertEntityIds(
+                [...$chunkProductIds, ...array_values(array_map([$this->variables, 'intValue'], $parentIds))],
+                Product::ENTITY,
+                $date
+            );
+        }
+
+        return count($productIds);
     }
 
     /**
@@ -74,17 +108,18 @@ class ChangeLog
      *
      * @param int[] $entityIds
      * @param string $entityTypeCode
+     * @param string|null $date time of the change in GMT, the current time if empty
      *
      * @return void
      * @throws LocalizedException
      */
-    public function insertEntityIds(array $entityIds, string $entityTypeCode): void
+    public function insertEntityIds(array $entityIds, string $entityTypeCode, ?string $date = null): void
     {
         if (count($entityIds) === 0) {
             return;
         }
 
-        $date = gmdate('Y-m-d H:i:s');
+        $date ??= gmdate('Y-m-d H:i:s');
 
         $entityTypeId = $this->getEntityTypeId($entityTypeCode);
 

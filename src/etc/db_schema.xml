@@ -47,4 +47,16 @@
             <column name="entity_type_id"/>
         </index>
     </table>
+    <table name="catalog_product_feed_state" resource="default" engine="innodb" comment="Catalog Product Feed State">
+        <column xsi:type="int" name="product_id" padding="10" unsigned="true" nullable="false" identity="false" comment="Product id"/>
+        <column xsi:type="smallint" name="website_id" padding="5" unsigned="true" nullable="false" identity="false" comment="Website id"/>
+        <column xsi:type="smallint" name="stock_status" padding="5" unsigned="true" nullable="true" identity="false" comment="Last known stock status"/>
+        <column xsi:type="decimal" name="price" scale="6" precision="20" unsigned="false" nullable="true" comment="Last known price"/>
+        <column xsi:type="decimal" name="final_price" scale="6" precision="20" unsigned="false" nullable="true" comment="Last known final price"/>
+        <column xsi:type="decimal" name="min_price" scale="6" precision="20" unsigned="false" nullable="true" comment="Last known minimal price"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="product_id"/>
+            <column name="website_id"/>
+        </constraint>
+    </table>
 </schema>

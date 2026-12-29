@@ -15,7 +15,9 @@ use FeWeDev\Base\Arrays;
 use FeWeDev\Base\Variables;
 use Infrangible\CatalogProductFeed\Helper\ChangeLog;
 use Infrangible\CatalogProductFeed\Helper\Data;
+use Infrangible\CatalogProductFeed\Model\ResourceModel\Indexer\Changelog\Collection;
 use Infrangible\CatalogProductFeed\Model\ResourceModel\Indexer\Changelog\CollectionFactory;
+use Infrangible\CatalogProductFeed\Model\ResourceModel\ProductState;
 use Infrangible\Core\Helper\Database;
 use Infrangible\Core\Helper\EntityType;
 use Infrangible\Core\Helper\Models;
@@ -31,16 +33,23 @@ use Psr\Log\NullLogger;
  */
 class ChangeLogTest extends TestCase
 {
+    /** @var array<int|string, mixed> the products that were added to the change log */
+    private array $loggedProductIds = [];
+
     /**
      * Returns the helper, with the changed attributes of products and the parents of every product.
      *
      * @param string[] $changedAttributeCodes
      * @param int[] $parentIds
+     * @param int[] $changedProductIds the products that changed in the index
      *
      * @return ChangeLog
      */
-    private function createHelper(array $changedAttributeCodes = [], array $parentIds = []): ChangeLog
-    {
+    private function createHelper(
+        array $changedAttributeCodes = [],
+        array $parentIds = [],
+        array $changedProductIds = []
+    ): ChangeLog {
         $database = $this->createStub(Database::class);
         $database->method('getDefaultConnection')->willReturn($this->createStub(AdapterInterface::class));
 
@@ -53,20 +62,45 @@ class ChangeLogTest extends TestCase
         $models = $this->createStub(Models::class);
         $models->method('getChangedAttributeCodes')->willReturn($changedAttributeCodes);
 
+        $entityType = $this->createStub(\Magento\Eav\Model\Entity\Type::class);
+        $entityType->method('getEntityTypeId')->willReturn('4');
+
+        $entityTypeHelper = $this->createStub(EntityType::class);
+        $entityTypeHelper->method('getEntityType')->willReturn($entityType);
+
+        $connection = $this->createStub(AdapterInterface::class);
+        $connection->method('insertOnDuplicate')->willReturnCallback(
+            function (?string $table, array $rows): int {
+                $this->loggedProductIds = array_column($rows, 'entity_id');
+
+                return count($rows);
+            }
+        );
+
+        $collection = $this->createStub(Collection::class);
+        $collection->method('getConnection')->willReturn($connection);
+
+        $collectionFactory = $this->createStub(CollectionFactory::class);
+        $collectionFactory->method('create')->willReturn($collection);
+
+        $productState = $this->createStub(ProductState::class);
+        $productState->method('fetchChangedProductIds')->willReturn($changedProductIds);
+
         $variables = new Variables();
 
         return new ChangeLog(
             $this->createStub(Stores::class),
             $database,
             $productHelper,
-            $this->createStub(EntityType::class),
+            $entityTypeHelper,
             $this->createStub(Data::class),
             new NullLogger(),
             $productType,
-            $this->createStub(CollectionFactory::class),
+            $collectionFactory,
             $variables,
             $models,
-            new Arrays($variables)
+            new Arrays($variables),
+            $productState
         );
     }
 
@@ -159,5 +193,29 @@ class ChangeLogTest extends TestCase
             )
         );
         $this->assertFalse($helper->isStockUpdateRequired($this->createProduct()));
+    }
+
+    /**
+     * Products that changed in the index are added with their parents, since variants are rows of their parents.
+     *
+     * @return void
+     * @throws Exception
+     */
+    public function testAddIndexChangesAddsTheParents(): void
+    {
+        $this->assertSame(2, $this->createHelper([], [7], [5, 6])->addIndexChanges());
+        $this->assertSame([5, 6, 7], $this->loggedProductIds);
+    }
+
+    /**
+     * Without changes in the index, nothing is added.
+     *
+     * @return void
+     * @throws Exception
+     */
+    public function testAddIndexChangesWithoutChanges(): void
+    {
+        $this->assertSame(0, $this->createHelper()->addIndexChanges());
+        $this->assertSame([], $this->loggedProductIds);
     }
 }

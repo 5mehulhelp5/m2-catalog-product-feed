@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.2.0
+
+### Added
+
+- The delta export finds products whose stock status or prices changed without saving the product: by orders, imports,
+  stock updates, catalog price rules, the start and end of special prices, and deleted products. It compares the stock
+  and price index with the last known state in the new table `catalog_product_feed_state`.
+- `Infrangible\CatalogProductFeed\Model\Integration\Rows` and `Infrangible\CatalogProductFeed\Model\FeedFile`: base
+  classes for integrations that write a feed file with one row per product that can be bought, with the variants of
+  configurable products and updates by the delta export.
+- `Infrangible\CatalogProductFeed\Setup\FeedAttributes` adds the feed attributes of an integration in its data patch,
+  `Infrangible\CatalogProductFeed\Block\Adminhtml\System\Config\FeedUrl` shows the addresses of its feeds in the
+  settings.
+- Custom fields `availability`, `additional_image_urls` and `category_path`.
+
+### Fixed
+
+- Products that sold out by an order stayed available in feeds until the next full export.
+
 ## 2.1.0
 
 ### Added

@@ -30,6 +30,13 @@ class Delta extends Base
     {
         $this->logging->info('Starting product feed delta export');
 
+        $this->logging->info(
+            sprintf(
+                'Found %d product(s) with a changed stock status or price',
+                $this->productFeedChangeLogHelper->addIndexChanges()
+            )
+        );
+
         $before = gmdate('Y-m-d H:i:s');
 
         $entityIds = $this->productFeedChangeLogHelper->fetchEntityIds(Product::ENTITY, false, $before);
